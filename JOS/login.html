@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - Jangid Online Services</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+    body { margin: 0; background: #2c3e50; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 15px; }
+    .card { background: #fff; padding: 30px; border-radius: 12px; width: 100%; max-width: 380px; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+    .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+    .tab { flex: 1; text-align: center; padding: 10px; cursor: pointer; font-weight: bold; color: #777; }
+    .tab.active { color: #3498db; border-bottom: 3px solid #3498db; }
+    h2 { text-align: center; color: #2c3e50; margin-top: 0; }
+    input { width: 100%; padding: 11px; margin: 8px 0; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; }
+    button { width: 100%; padding: 12px; background: #3498db; color: #fff; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    button:hover { background: #2980b9; }
+    .msg { text-align: center; margin-top: 12px; font-size: 14px; font-weight: bold; }
+    .back-link { display: block; text-align: center; margin-top: 15px; color: #555; text-decoration: none; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>🔐 JOS Portal</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('login')">Login</div>
+      <div class="tab" onclick="switchTab('register')">New User</div>
+    </div>
+
+    <!-- LOGIN FORM (No Role Dropdown - Auto fetched from Sheet) -->
+    <form id="loginForm" onsubmit="handleLogin(event)">
+      <input type="text" id="loginMobile" placeholder="Mobile Number" required>
+      <input type="password" id="loginPassword" placeholder="Password" required>
+      <button type="submit" id="loginBtn">Login</button>
+    </form>
+
+    <!-- REGISTER FORM -->
+    <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+      <input type="text" id="regName" placeholder="Full Name" required>
+      <input type="tel" id="regMobile" placeholder="Mobile Number" required>
+      <input type="email" id="regEmail" placeholder="Email ID (Optional)">
+      <input type="password" id="regPassword" placeholder="Password banavo" required>
+      <button type="submit" id="regBtn">Register</button>
+    </form>
+
+    <div id="msg" class="msg"></div>
+    <a href="index.html" class="back-link">← Home par pacha jao</a>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby7AKsh4gnOU7_xWyspSbaGjzphMVgWyh9J3sg01oQ7bxHxF2crZUcfdS57YuVXT4u7/exec";
+
+    function switchTab(tab) {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      document.getElementById("msg").innerText = "";
+      if (tab === "login") {
+        document.querySelectorAll(".tab")[0].classList.add("active");
+        document.getElementById("loginForm").style.display = "block";
+        document.getElementById("registerForm").style.display = "none";
+      } else {
+        document.querySelectorAll(".tab")[1].classList.add("active");
+        document.getElementById("loginForm").style.display = "none";
+        document.getElementById("registerForm").style.display = "block";
+      }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("loginBtn");
+      const msg = document.getElementById("msg");
+      btn.disabled = true; btn.innerText = "Checking...";
+      msg.innerText = "";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "login",
+            username: document.getElementById("loginMobile").value.trim(),
+            password: document.getElementById("loginPassword").value.trim()
+          })
+        });
+        const result = await res.json();
+        if (result.status === "success") {
+          localStorage.setItem("jos_user", JSON.stringify(result.user));
+          // Auto redirect based on Google Sheet Role
+          if (result.user.role === "admin") {
+            window.location.href = "admin.html";
+          } else {
+            window.location.href = "user-dashboard.html";
+          }
+        } else {
+          msg.style.color = "red";
+          msg.innerText = result.message;
+        }
+      } catch (err) {
+        msg.style.color = "red";
+        msg.innerText = "Server error! URL check karo.";
+      }
+      btn.disabled = false; btn.innerText = "Login";
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btn = document.getElementById("regBtn");
+      const msg = document.getElementById("msg");
+      btn.disabled = true; btn.innerText = "Creating...";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "register",
+            name: document.getElementById("regName").value.trim(),
+            mobile: document.getElementById("regMobile").value.trim(),
+            email: document.getElementById("regEmail").value.trim(),
+            password: document.getElementById("regPassword").value.trim()
+          })
+        });
+        const result = await res.json();
+        msg.style.color = result.status === "success" ? "green" : "red";
+        msg.innerText = result.message;
+        if (result.status === "success") document.getElementById("registerForm").reset();
+      } catch (err) {
+        msg.style.color = "red";
+        msg.innerText = "Server error!";
+      }
+      btn.disabled = false; btn.innerText = "Register";
+    }
+  </script>
+</body>
+</html>

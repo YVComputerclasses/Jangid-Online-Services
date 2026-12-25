@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>જાંગીડ ઓનલાઇન સેવાઓ - Bill Portal</title>
+  <link rel="icon" type="image/png" href="image/Logo.png">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #1d4ed8; --primary-dark: #1e3a8a;
+      --danger: #dc2626; --success: #059669; --warning: #d97706;
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', 'Noto Sans Gujarati', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 235px; background: var(--primary-dark); color: white;
+      display: flex; flex-direction: column; padding: 20px 14px; flex-shrink: 0;
+    }
+    .brand { font-size: 16px; font-weight: 800; padding: 0 8px 18px; border-bottom: 1px solid rgba(255,255,255,0.15); }
+    .brand small { display: block; font-size: 11px; font-weight: 400; opacity: 0.75; margin-top: 3px; }
+    .nav-btn {
+      background: transparent; border: none; color: #cbd5e1; text-align: left;
+      padding: 12px 14px; margin-top: 6px; border-radius: 10px; font-size: 14px;
+      font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s;
+    }
+    .nav-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+    .nav-btn.active { background: var(--primary); color: white; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+    .due-count-badge {
+      margin-left: auto; background: var(--danger); color: white;
+      font-size: 11px; padding: 2px 7px; border-radius: 99px;
+    }
+
+    .main { flex: 1; padding: 24px; max-width: 1100px; overflow-x: hidden; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .topbar h2 { margin: 0; font-size: 22px; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .stat-card {
+      background: var(--card); padding: 18px; border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); border-left: 5px solid var(--primary);
+    }
+    .stat-card.due { border-left-color: var(--danger); }
+    .stat-card.light { border-left-color: var(--warning); }
+    .stat-card.gas { border-left-color: var(--success); }
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
+    .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .card { background: var(--card); padding: 22px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    input, select {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 14px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--primary); }
+    input[readonly] { background: #f1f5f9; font-weight: 700; color: #0f172a; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; }
+    .tab-btn {
+      flex: 1; padding: 11px; border: 2px solid #e2e8f0; border-radius: 10px;
+      background: #f8fafc; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active.mgvcl { border-color: var(--warning); background: #fffbeb; color: #b45309; }
+    .tab-btn.active.gas { border-color: var(--success); background: #ecfdf5; color: #047857; }
+
+    .info-box { padding: 12px; border-radius: 10px; font-size: 13px; margin: 12px 0; display: none; }
+    .info-box.ok { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+    .info-box.alert { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .calc-box {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+      padding: 14px; margin-top: 16px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center;
+    }
+    .calc-box div span { display: block; font-size: 11px; color: var(--muted); font-weight: 700; }
+    .calc-box div strong { font-size: 18px; }
+
+    .btn { padding: 12px 18px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; padding: 6px 12px; font-size: 12px; }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 11px 8px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: var(--muted); font-size: 12px; }
+    .pill { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .pill.MGVCL { background: #fef3c7; color: #b45309; }
+    .pill.GAS { background: #d1fae5; color: #047857; }
+    .pill.DUE_CLEAR { background: #dbeafe; color: #1e40af; }
+
+    @media (max-width: 760px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; flex-direction: row; overflow-x: auto; padding: 10px; gap: 6px; }
+      .brand { display: none; }
+      .nav-btn { margin: 0; white-space: nowrap; padding: 8px 12px; }
+      .form-grid, .calc-box { grid-template-columns: 1fr; }
+    }
+
+    #printArea { display: none; }
+    @media print {
+      @page { size: A6 portrait; margin: 5mm; }
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        display: block; position: absolute; left: 0; top: 0;
+        width: 96mm; min-height: 135mm; padding: 10px 12px;
+        border: 1.5px solid #000;
+        font-family: 'Noto Sans Gujarati', 'Segoe UI', Arial, sans-serif;
+        color: #000; background: #fff; box-sizing: border-box;
+      }
+      .r-header { display: flex; align-items: center; justify-content: center; gap: 10px; border-bottom: 1.5px solid #000; padding-bottom: 8px; }
+      .r-logo { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid #000; }
+      .r-title-box { text-align: center; }
+      .r-shop { font-size: 16px; font-weight: 800; margin: 0; }
+      .r-sub { font-size: 11px; font-weight: 700; margin: 2px 0 0; }
+      .r-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+      .r-table td { padding: 5px 6px; border: 1px solid #000; }
+      .r-table td.lbl { font-weight: 700; width: 42%; background: #f3f4f6; }
+      .r-table td.val { font-weight: 600; width: 58%; }
+      .r-note { font-size: 9px; margin: 8px 0 12px; font-style: italic; }
+      .r-footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 18px; }
+      .r-stamp {
+        width: 68px; height: 68px; border: 1.5px dashed #333; border-radius: 50%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        font-size: 8px; font-weight: 700; text-align: center; color: #333;
+      }
+      .r-qr { text-align: center; font-size: 9px; font-weight: 700; }
+      .r-qr img { width: 58px; height: 58px; display: block; margin: 0 auto 2px; }
+      .r-sign { text-align: center; font-size: 10px; font-weight: 700; border-top: 1px solid #000; padding-top: 4px; width: 95px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="sidebar">
+    <div class="brand">જાંગીડ ઓનલાઇન સેવાઓ <small>MGVCL & Gas Bill Portal</small></div>
+    <button class="nav-btn active" onclick="showPage('dashboard', this)">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showPage('newbill', this)">➕ New Bill Entry</button>
+    <button class="nav-btn" onclick="showPage('dues', this)">⏳ Pending Dues <span class="due-count-badge" id="dueBadge">0</span></button>
+    <button class="nav-btn" onclick="showPage('history', this)">📜 Bill History</button>
+  </nav>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">Dashboard</h2>
+      <input type="month" id="monthFilter" onchange="loadPortalData()" style="width:auto; background:white;">
+    </div>
+
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card light">
+          <div class="stat-label">Light Bills (MGVCL)</div>
+          <div class="stat-val" id="lightCount">0</div>
+          <div class="stat-sub">Collected: ₹<span id="lightTotal">0</span></div>
+        </div>
+        <div class="stat-card gas">
+          <div class="stat-label">Gas Bills (GEL / Charotar)</div>
+          <div class="stat-val" id="gasCount">0</div>
+          <div class="stat-sub">Collected: ₹<span id="gasTotal">0</span></div>
+        </div>
+        <div class="stat-card due">
+          <div class="stat-label">Total Market Baki (Pending)</div>
+          <div class="stat-val" style="color:var(--danger);">₹<span id="marketDue">0</span></div>
+          <div class="stat-sub"><span id="dueCustCount">0</span> Customers na baki</div>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Quick Actions</h3>
+        <button class="btn btn-primary" onclick="showPage('newbill', document.querySelectorAll('.nav-btn')[1])">➕ Add New Light / Gas Bill</button>
+        <button class="btn btn-secondary" onclick="showPage('dues', document.querySelectorAll('.nav-btn')[2])">⏳ View Pending Dues List</button>
+      </div>
+    </div>
+
+    <div id="page-newbill" class="page">
+      <div class="card">
+        <div class="tabs">
+          <button type="button" class="tab-btn active mgvcl" onclick="setType('MGVCL', this)">⚡ MGVCL Light Bill</button>
+          <button type="button" class="tab-btn gas" onclick="setType('GAS', this)">🔥 Gas Bill</button>
+        </div>
+
+        <form id="billForm" onsubmit="submitBill(event)">
+          <div class="form-grid">
+            <div>
+              <label>ગ્રાહક નંબર (Consumer No)</label>
+              <input type="text" id="customerNo" required placeholder="e.g. 52512005500" onblur="lookupCustomer()">
+            </div>
+            <div>
+              <label>ગ્રાહક નામ (Auto-fill)</label>
+              <input type="text" id="custName" required placeholder="Customer Name">
+            </div>
+            <div>
+              <label>Mobile No (Optional)</label>
+              <input type="text" id="custMobile" placeholder="10 digit mobile">
+            </div>
+            <div>
+              <label>Payment Mode</label>
+              <select id="paymentMode">
+                <option value="Cash">Cash</option>
+                <option value="UPI / Online">UPI / Online</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="info-box ok" id="custInfoBox"></div>
+          <div class="info-box alert" id="dueAlertBox"></div>
+
+          <div class="form-grid" style="margin-top:12px;">
+            <div>
+              <label>આજનું બિલ (Bill Amount ₹)</label>
+              <input type="number" id="billAmount" required min="0" step="0.01" oninput="calcTotal()" placeholder="e.g. 831.66">
+            </div>
+            <div>
+              <label>પહેલાના બાકી (Auto Previous Due ₹)</label>
+              <input type="number" id="prevDue" value="0" readonly>
+            </div>
+            <div>
+              <label>આજ જમા (Paid Amount ₹)</label>
+              <input type="number" id="paidAmount" required min="0" step="0.01" oninput="calcTotal()" placeholder="Ocha aape to baki rahe">
+            </div>
+            <div>
+              <label>આઈડી / Bill No (Optional)</label>
+              <input type="text" id="billNo" placeholder="Auto generate thase">
+            </div>
+          </div>
+
+          <div class="calc-box">
+            <div><span>કુલ ભરવાપાત્ર (Bill + Pela na Baki)</span><strong id="showTotal">₹0</strong></div>
+            <div><span>આજ જમા (Paid)</span><strong style="color:var(--success);" id="showPaid">₹0</strong></div>
+            <div><span>નવા બાકી (Remaining Due)</span><strong style="color:var(--danger);" id="showNewDue">₹0</strong></div>
+          </div>
+
+          <div style="margin-top:18px; display:flex; gap:10px;">
+            <button type="submit" class="btn btn-primary" id="saveBtn">💾 Save & Print A6 Receipt</button>
+            <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="page-dues" class="page">
+      <div class="card">
+        <h3 style="margin-top:0;">Customers na Baki Paisa (Pending Dues)</h3>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Customer No</th><th>Name</th><th>Mobile</th><th>Baki (₹)</th><th>Action</th></tr>
+            </thead>
+            <tbody id="duesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div id="page-history" class="page">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h3 style="margin:0;">Bill Payment History</h3>
+          <input type="text" id="searchBox" placeholder="Search Name / No..." onkeyup="filterHistory()" style="max-width:220px;">
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Type</th><th>Customer</th><th>Bill</th><th>Pela Baki</th><th>Paid</th><th>New Baki</th></tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exact A6 Gujarati Print Receipt -->
+  <div id="printArea">
+    <div class="r-header">
+      <img src="image\Logo.png" class="r-logo" id="pLogo" alt="Logo">
+      <div class="r-title-box">
+        <h2 class="r-shop">જાંગીડ ઓનલાઇન સેવાઓ</h2>
+        <p class="r-sub" id="pTitle">MGVCL વીજળી બિલ ચુકવણીની રસીદ</p>
+      </div>
+    </div>
+
+    <table class="r-table">
+      <tr><td class="lbl">રસીદ નંબર</td><td class="val" id="pReceipt"></td></tr>
+      <tr><td class="lbl">ગ્રાહક નંબર</td><td class="val" id="pCNo"></td></tr>
+      <tr><td class="lbl">ગ્રાહક નામ</td><td class="val" id="pName"></td></tr>
+      <tr><td class="lbl">આજનું બિલ (₹)</td><td class="val" id="pBill"></td></tr>
+      <tr id="rowPrevDue" style="display:none;"><td class="lbl">પહેલાના બાકી (₹)</td><td class="val" id="pPrevDue"></td></tr>
+      <tr id="rowTotal" style="display:none;"><td class="lbl">કુલ ભરવાપાત્ર (₹)</td><td class="val" id="pTotal"></td></tr>
+      <tr><td class="lbl">રકમ / આજ જમા (₹)</td><td class="val" style="font-size:13px;" id="pPaid"></td></tr>
+      <tr id="rowNewDue" style="display:none;"><td class="lbl" style="color:#b91c1c;">બાકી રકમ (₹)</td><td class="val" style="color:#b91c1c;" id="pNewDue"></td></tr>
+      <tr><td class="lbl">તારીખ</td><td class="val" id="pDate"></td></tr>
+      <tr><td class="lbl">આઈડી</td><td class="val" id="pId"></td></tr>
+    </table>
+
+    <p class="r-note">* Computer generated receipt. Your bill will update in 3 days.</p>
+
+    <div class="r-footer">
+      <div class="r-stamp">
+        [ STAMP ]<br>CSC<br><span style="font-size:6px;">Common Services Center</span>
+      </div>
+      <div class="r-qr">
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=80x80&data=https://jangidos.netlify.app/jos" alt="QR">
+        Scan me!
+      </div>
+      <div class="r-sign">Authorized Signatory</div>
+    </div>
+  </div>
+
+  <script>
+    // 👇 AHIYA TAMARI APPS SCRIPT WEB APP LINK PASTE KARO 👇
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx-TAlbRt7cKKWSaDgkj1oeYy4-LvvulXOR-IjApjeH5QCHqci4bt6kQ8z2VQVHR3g-/exec';
+
+    let currentType = 'MGVCL', allRows = [];
+
+    window.onload = () => {
+      const now = new Date();
+      document.getElementById('monthFilter').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      loadPortalData();
+    };
+
+    function showPage(id, btn) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('page-' + id).classList.add('active');
+      if (btn) btn.classList.add('active');
+      const titles = { dashboard: 'Dashboard', newbill: 'New Bill Entry', dues: 'Pending Dues (Baki Khata)', history: 'Bill History' };
+      document.getElementById('pageTitle').innerText = titles[id];
+    }
+
+    function setType(type, btn) {
+      currentType = type;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      if (document.getElementById('customerNo').value.trim()) lookupCustomer();
+    }
+
+    async function lookupCustomer() {
+      const cNo = document.getElementById('customerNo').value.trim();
+      const info = document.getElementById('custInfoBox');
+      const alertBox = document.getElementById('dueAlertBox');
+      if (!cNo) return;
+
+      info.style.display = 'block';
+      info.innerText = 'Searching...';
+
+      try {
+        const url = `${SCRIPT_URL}?action=getCustomer&customerNo=${encodeURIComponent(cNo)}&type=${encodeURIComponent(currentType)}`;
+        const response = await fetch(url);
+        const res = await response.json();
+
+        if (res.found) {
+          document.getElementById('custName').value = res.name;
+          document.getElementById('custMobile').value = res.mobile;
+          document.getElementById('prevDue').value = res.pendingDue;
+          info.innerHTML = `✅ <strong>${res.name}</strong> | ${currentType}: <strong>${res.payCount} var bharyu</strong> (Last: ${res.lastPaid})`;
+
+          if (res.pendingDue > 0) {
+            alertBox.style.display = 'block';
+            alertBox.innerHTML = `⚠️ <strong>Dhyan aapo!</strong> Aa customer na pela na <strong>₹${res.pendingDue} BAKI</strong> chhe — niche Total ma add thai gaya chhe.`;
+          } else {
+            alertBox.style.display = 'none';
+          }
+        } else {
+          document.getElementById('prevDue').value = 0;
+          info.innerText = 'ℹ️ Navo customer. Save karsho etle sheet ma auto add thai jase.';
+          alertBox.style.display = 'none';
+        }
+        calcTotal();
+      } catch (err) {
+        info.innerText = 'Error loading customer. Check SCRIPT_URL.';
+      }
+    }
+
+    function calcTotal() {
+      const bill = Number(document.getElementById('billAmount').value) || 0;
+      const prev = Number(document.getElementById('prevDue').value) || 0;
+      const total = bill + prev;
+      const paid = Number(document.getElementById('paidAmount').value) || 0;
+      const newDue = Math.max(0, total - paid);
+
+      document.getElementById('showTotal').innerText = '₹' + total.toFixed(2);
+      document.getElementById('showPaid').innerText = '₹' + paid.toFixed(2);
+      document.getElementById('showNewDue').innerText = '₹' + newDue.toFixed(2);
+    }
+
+    async function submitBill(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.innerText = 'Saving...';
+
+      const payload = {
+        type: currentType,
+        customerNo: document.getElementById('customerNo').value.trim(),
+        name: document.getElementById('custName').value.trim(),
+        mobile: document.getElementById('custMobile').value.trim(),
+        billAmount: document.getElementById('billAmount').value,
+        prevDue: document.getElementById('prevDue').value,
+        paidAmount: document.getElementById('paidAmount').value,
+        paymentMode: document.getElementById('paymentMode').value,
+        billNo: document.getElementById('billNo').value.trim()
+      };
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'saveBill', data: payload })
+        });
+        const res = await response.json();
+
+        document.getElementById('pTitle').innerText = currentType === 'MGVCL'
+          ? 'MGVCL વીજળી બિલ ચુકવણીની રસીદ'
+          : 'GAS બિલ ચુકવણીની રસીદ (GEL / Charotar)';
+
+        document.getElementById('pReceipt').innerText = res.receiptId;
+        document.getElementById('pCNo').innerText = payload.customerNo;
+        document.getElementById('pName').innerText = payload.name;
+        document.getElementById('pBill').innerText = payload.billAmount;
+        document.getElementById('pPaid').innerText = res.paidAmt;
+        document.getElementById('pDate').innerText = res.date;
+        document.getElementById('pId').innerText = payload.billNo || res.receiptId;
+
+        const hasDue = (res.prevDue > 0 || res.newDue > 0);
+        document.getElementById('rowPrevDue').style.display = hasDue ? 'table-row' : 'none';
+        document.getElementById('rowTotal').style.display = hasDue ? 'table-row' : 'none';
+        document.getElementById('rowNewDue').style.display = hasDue ? 'table-row' : 'none';
+
+        document.getElementById('pPrevDue').innerText = res.prevDue;
+        document.getElementById('pTotal').innerText = res.totalPayable;
+        document.getElementById('pNewDue').innerText = res.newDue;
+
+        window.print();
+        resetForm();
+        loadPortalData();
+      } catch (err) {
+        alert('Save karva ma error aavyo. Apps Script link ane deployment check karo.');
+      } finally {
+        btn.disabled = false; btn.innerText = '💾 Save & Print A6 Receipt';
+      }
+    }
+
+    async function loadPortalData() {
+      const month = document.getElementById('monthFilter').value;
+      try {
+        const response = await fetch(`${SCRIPT_URL}?action=getPortalData&month=${encodeURIComponent(month)}`);
+        const res = await response.json();
+
+        document.getElementById('lightCount').innerText = res.lightCount;
+        document.getElementById('lightTotal').innerText = res.lightTotal.toFixed(0);
+        document.getElementById('gasCount').innerText = res.gasCount;
+        document.getElementById('gasTotal').innerText = res.gasTotal.toFixed(0);
+        document.getElementById('marketDue').innerText = res.totalMarketDue.toFixed(0);
+        document.getElementById('dueCustCount').innerText = res.duesList.length;
+        document.getElementById('dueBadge').innerText = res.duesList.length;
+
+        document.getElementById('duesBody').innerHTML = res.duesList.length
+          ? res.duesList.map(d => `
+            <tr>
+              <td>${d.customerNo}</td>
+              <td><strong>${d.name}</strong></td>
+              <td>${d.mobile}</td>
+              <td style="color:var(--danger); font-weight:700;">₹${d.due}</td>
+              <td><button class="btn btn-success" onclick="markPaid('${d.customerNo}', ${d.due})">Jama Karo</button></td>
+            </tr>`).join('')
+          : '<tr><td colspan="5" style="text-align:center; color:#64748b;">Koi baki nathi!</td></tr>';
+
+        allRows = res.rows;
+        renderHistory(allRows);
+      } catch (err) {
+        console.error('Error loading portal data:', err);
+      }
+    }
+
+    async function markPaid(cNo, dueAmt) {
+      const amt = prompt(`Customer ${cNo} na ₹${dueAmt} baki chhe. Ketla jama karvana?`, dueAmt);
+      if (!amt || isNaN(amt) || Number(amt) <= 0) return;
+
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'clearDue', customerNo: cNo, paidAmt: amt, mode: 'Cash' })
+      });
+      loadPortalData();
+    }
+
+    function renderHistory(rows) {
+      document.getElementById('historyBody').innerHTML = rows.length
+        ? rows.map(r => `
+          <tr>
+            <td>${r.date}</td>
+            <td><span class="pill ${r.type}">${r.type}</span></td>
+            <td><strong>${r.name}</strong><br><small>${r.customerNo}</small></td>
+            <td>₹${r.billAmt}</td>
+            <td>₹${r.prevDue}</td>
+            <td style="color:var(--success); font-weight:700;">₹${r.paidAmt}</td>
+            <td style="color:${r.newDue > 0 ? 'var(--danger)' : '#64748b'}; font-weight:700;">₹${r.newDue}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="7" style="text-align:center; color:#64748b;">Koi bill record nathi.</td></tr>';
+    }
+
+    function filterHistory() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      renderHistory(allRows.filter(r => r.name.toLowerCase().includes(q) || r.customerNo.toLowerCase().includes(q)));
+    }
+
+    function resetForm() {
+      document.getElementById('billForm').reset();
+      document.getElementById('prevDue').value = 0;
+      document.getElementById('custInfoBox').style.display = 'none';
+      document.getElementById('dueAlertBox').style.display = 'none';
+      calcTotal();
+    }
+  </script>
+</body>
+</html>
