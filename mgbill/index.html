@@ -16,7 +16,7 @@
     body { margin: 0; background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
 
     .sidebar {
-      width: 235px; background: var(--primary-dark); color: white;
+      width: 240px; background: var(--primary-dark); color: white;
       display: flex; flex-direction: column; padding: 20px 14px; flex-shrink: 0;
     }
     .brand { font-size: 16px; font-weight: 800; padding: 0 8px 18px; border-bottom: 1px solid rgba(255,255,255,0.15); }
@@ -32,13 +32,23 @@
       margin-left: auto; background: var(--danger); color: white;
       font-size: 11px; padding: 2px 7px; border-radius: 99px;
     }
+    .csc-badge {
+      margin-left: auto; background: var(--warning); color: white;
+      font-size: 11px; padding: 2px 7px; border-radius: 99px;
+    }
 
-    .main { flex: 1; padding: 24px; max-width: 1100px; overflow-x: hidden; }
+    .main { flex: 1; padding: 24px; max-width: 1180px; overflow-x: hidden; }
     .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
     .topbar h2 { margin: 0; font-size: 22px; }
     .page { display: none; }
     .page.active { display: block; animation: fadeIn 0.2s ease; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .reminder-banner {
+      display: none; background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b;
+      padding: 14px 18px; border-radius: 12px; margin-bottom: 20px;
+      font-size: 14px; font-weight: 600; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 22px; }
     .stat-card {
@@ -48,6 +58,7 @@
     .stat-card.due { border-left-color: var(--danger); }
     .stat-card.light { border-left-color: var(--warning); }
     .stat-card.gas { border-left-color: var(--success); }
+    .stat-card.csc { border-left-color: #9333ea; }
     .stat-label { font-size: 12px; color: var(--muted); font-weight: 700; text-transform: uppercase; }
     .stat-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
     .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -82,8 +93,11 @@
     .calc-box div strong { font-size: 18px; }
 
     .btn { padding: 12px 18px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-success { background: var(--success); color: white; padding: 6px 12px; font-size: 12px; }
+    .btn-warning { background: var(--warning); color: white; padding: 6px 12px; font-size: 12px; }
+    .btn-danger { background: var(--danger); color: white; padding: 6px 12px; font-size: 12px; }
     .btn-secondary { background: #e2e8f0; color: #0f172a; }
 
     table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
@@ -93,6 +107,7 @@
     .pill.MGVCL { background: #fef3c7; color: #b45309; }
     .pill.GAS { background: #d1fae5; color: #047857; }
     .pill.DUE_CLEAR { background: #dbeafe; color: #1e40af; }
+    .csc-yes { background: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 8px; font-weight: 700; font-size: 12px; display: inline-block; }
 
     @media (max-width: 760px) {
       body { flex-direction: column; }
@@ -142,13 +157,22 @@
     <button class="nav-btn active" onclick="showPage('dashboard', this)">📊 Dashboard</button>
     <button class="nav-btn" onclick="showPage('newbill', this)">➕ New Bill Entry</button>
     <button class="nav-btn" onclick="showPage('dues', this)">⏳ Pending Dues <span class="due-count-badge" id="dueBadge">0</span></button>
-    <button class="nav-btn" onclick="showPage('history', this)">📜 Bill History</button>
+    <button class="nav-btn" onclick="showPage('history', this)">📜 Bill History <span class="csc-badge" id="cscBadge" style="display:none;">0</span></button>
   </nav>
 
   <div class="main">
     <div class="topbar">
       <h2 id="pageTitle">Dashboard</h2>
-      <input type="month" id="monthFilter" onchange="loadPortalData()" style="width:auto; background:white;">
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="btn btn-secondary" style="padding:8px 12px; font-size:13px;" onclick="loadPortalData()">🔄 Refresh</button>
+        <input type="month" id="monthFilter" onchange="loadPortalData()" style="width:auto; background:white;">
+      </div>
+    </div>
+
+    <!-- 2-Day CSC Reminder Alert Banner -->
+    <div class="reminder-banner" id="cscReminderBanner">
+      <span id="cscReminderText">⚠️ CSC Reminder!</span>
+      <button class="btn btn-danger" onclick="openPendingCSC()">Check Pending CSC Bills →</button>
     </div>
 
     <div id="page-dashboard" class="page active">
@@ -163,6 +187,11 @@
           <div class="stat-val" id="gasCount">0</div>
           <div class="stat-sub">Collected: ₹<span id="gasTotal">0</span></div>
         </div>
+        <div class="stat-card csc">
+          <div class="stat-label">CSC Bill Pending</div>
+          <div class="stat-val" style="color:#9333ea;" id="cscPendingCount">0</div>
+          <div class="stat-sub"><span id="cscOverdueCount">0</span> Bills 2+ days thi pending</div>
+        </div>
         <div class="stat-card due">
           <div class="stat-label">Total Market Baki (Pending)</div>
           <div class="stat-val" style="color:var(--danger);">₹<span id="marketDue">0</span></div>
@@ -171,8 +200,11 @@
       </div>
       <div class="card">
         <h3 style="margin-top:0;">Quick Actions</h3>
-        <button class="btn btn-primary" onclick="showPage('newbill', document.querySelectorAll('.nav-btn')[1])">➕ Add New Light / Gas Bill</button>
-        <button class="btn btn-secondary" onclick="showPage('dues', document.querySelectorAll('.nav-btn')[2])">⏳ View Pending Dues List</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="showPage('newbill', document.querySelectorAll('.nav-btn')[1])">➕ Add New Light / Gas Bill</button>
+          <button class="btn btn-secondary" onclick="showPage('dues', document.querySelectorAll('.nav-btn')[2])">⏳ View Pending Dues List</button>
+          <button class="btn btn-secondary" onclick="openPendingCSC()">✅ Update CSC Status</button>
+        </div>
       </div>
     </div>
 
@@ -234,7 +266,7 @@
             <div><span>નવા બાકી (Remaining Due)</span><strong style="color:var(--danger);" id="showNewDue">₹0</strong></div>
           </div>
 
-          <div style="margin-top:18px; display:flex; gap:10px;">
+          <div style="margin-top:18px; display:flex; gap:10px; flex-wrap:wrap;">
             <button type="submit" class="btn btn-primary" id="saveBtn">💾 Save & Print A6 Receipt</button>
             <button type="button" class="btn btn-secondary" onclick="resetForm()">Clear</button>
           </div>
@@ -260,12 +292,19 @@
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
           <h3 style="margin:0;">Bill Payment History</h3>
-          <input type="text" id="searchBox" placeholder="Search Name / No..." onkeyup="filterHistory()" style="max-width:220px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <select id="cscFilter" onchange="filterHistory()" style="width:auto;">
+              <option value="ALL">All CSC Status</option>
+              <option value="PENDING">Pending Only</option>
+              <option value="YES">CSC Done (Yes)</option>
+            </select>
+            <input type="text" id="searchBox" placeholder="Search Name / No..." onkeyup="filterHistory()" style="max-width:200px;">
+          </div>
         </div>
         <div style="overflow-x:auto;">
           <table>
             <thead>
-              <tr><th>Date</th><th>Type</th><th>Customer</th><th>Bill</th><th>Pela Baki</th><th>Paid</th><th>New Baki</th></tr>
+              <tr><th>Date</th><th>Type</th><th>Customer</th><th>Bill</th><th>Pela Baki</th><th>Paid</th><th>New Baki</th><th>CSC Status</th></tr>
             </thead>
             <tbody id="historyBody"></tbody>
           </table>
@@ -277,7 +316,7 @@
   <!-- Exact A6 Gujarati Print Receipt -->
   <div id="printArea">
     <div class="r-header">
-      <img src="image\Logo.png" class="r-logo" id="pLogo" alt="Logo">
+      <img src="image/Logo.png" class="r-logo" id="pLogo" alt="Logo" onerror="this.style.display='none'">
       <div class="r-title-box">
         <h2 class="r-shop">જાંગીડ ઓનલાઇન સેવાઓ</h2>
         <p class="r-sub" id="pTitle">MGVCL વીજળી બિલ ચુકવણીની રસીદ</p>
@@ -332,11 +371,46 @@
       document.getElementById('pageTitle').innerText = titles[id];
     }
 
+    function openPendingCSC() {
+      document.getElementById('cscFilter').value = 'PENDING';
+      showPage('history', document.querySelectorAll('.nav-btn')[3]);
+      filterHistory();
+    }
+
     function setType(type, btn) {
       currentType = type;
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       if (document.getElementById('customerNo').value.trim()) lookupCustomer();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    // Parse DD-MM-YYYY to calculate days passed
+    function getDaysOld(dateStr) {
+      if (!dateStr) return 0;
+      const clean = String(dateStr).split(' ')[0].trim();
+      let d;
+      if (/^\d{2}-\d{2}-\d{4}$/.test(clean)) {
+        const [day, mon, yr] = clean.split('-');
+        d = new Date(Number(yr), Number(mon) - 1, Number(day));
+      } else {
+        d = new Date(dateStr);
+      }
+      if (isNaN(d.getTime())) return 0;
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      d.setHours(0,0,0,0);
+      return Math.max(0, Math.floor((today - d) / (1000 * 60 * 60 * 24)));
+    }
+
+    function isBillType(type) {
+      const t = String(type || '').toUpperCase();
+      return t.includes('MGVCL') || t.includes('LIGHT') || t.includes('GAS');
     }
 
     async function lookupCustomer() {
@@ -354,12 +428,12 @@
         const res = await response.json();
 
         if (res.found) {
-          document.getElementById('custName').value = res.name;
-          document.getElementById('custMobile').value = res.mobile;
-          document.getElementById('prevDue').value = res.pendingDue;
-          info.innerHTML = `✅ <strong>${res.name}</strong> | ${currentType}: <strong>${res.payCount} var bharyu</strong> (Last: ${res.lastPaid})`;
+          document.getElementById('custName').value = res.name || '';
+          document.getElementById('custMobile').value = res.mobile || '';
+          document.getElementById('prevDue').value = Number(res.pendingDue) || 0;
+          info.innerHTML = `✅ <strong>${escapeHtml(res.name)}</strong> | ${currentType}: <strong>${res.payCount || 0} var bharyu</strong> (Last: ${escapeHtml(res.lastPaid)})`;
 
-          if (res.pendingDue > 0) {
+          if (Number(res.pendingDue) > 0) {
             alertBox.style.display = 'block';
             alertBox.innerHTML = `⚠️ <strong>Dhyan aapo!</strong> Aa customer na pela na <strong>₹${res.pendingDue} BAKI</strong> chhe — niche Total ma add thai gaya chhe.`;
           } else {
@@ -402,7 +476,8 @@
         prevDue: document.getElementById('prevDue').value,
         paidAmount: document.getElementById('paidAmount').value,
         paymentMode: document.getElementById('paymentMode').value,
-        billNo: document.getElementById('billNo').value.trim()
+        billNo: document.getElementById('billNo').value.trim(),
+        cscStatus: 'Pending'
       };
 
       try {
@@ -413,11 +488,13 @@
         });
         const res = await response.json();
 
+        if (res.error) throw new Error(res.error);
+
         document.getElementById('pTitle').innerText = currentType === 'MGVCL'
           ? 'MGVCL વીજળી બિલ ચુકવણીની રસીદ'
           : 'GAS બિલ ચુકવણીની રસીદ (GEL / Charotar)';
 
-        document.getElementById('pReceipt').innerText = res.receiptId;
+        document.getElementById('pReceipt').innerText = res.receiptId || '';
         document.getElementById('pCNo').innerText = payload.customerNo;
         document.getElementById('pName').innerText = payload.name;
         document.getElementById('pBill').innerText = payload.billAmount;
@@ -425,7 +502,7 @@
         document.getElementById('pDate').innerText = res.date;
         document.getElementById('pId').innerText = payload.billNo || res.receiptId;
 
-        const hasDue = (res.prevDue > 0 || res.newDue > 0);
+        const hasDue = (Number(res.prevDue) > 0 || Number(res.newDue) > 0);
         document.getElementById('rowPrevDue').style.display = hasDue ? 'table-row' : 'none';
         document.getElementById('rowTotal').style.display = hasDue ? 'table-row' : 'none';
         document.getElementById('rowNewDue').style.display = hasDue ? 'table-row' : 'none';
@@ -438,7 +515,7 @@
         resetForm();
         loadPortalData();
       } catch (err) {
-        alert('Save karva ma error aavyo. Apps Script link ane deployment check karo.');
+        alert('Save karva ma error aavyo: ' + err.message);
       } finally {
         btn.disabled = false; btn.innerText = '💾 Save & Print A6 Receipt';
       }
@@ -450,29 +527,97 @@
         const response = await fetch(`${SCRIPT_URL}?action=getPortalData&month=${encodeURIComponent(month)}`);
         const res = await response.json();
 
-        document.getElementById('lightCount').innerText = res.lightCount;
-        document.getElementById('lightTotal').innerText = res.lightTotal.toFixed(0);
-        document.getElementById('gasCount').innerText = res.gasCount;
-        document.getElementById('gasTotal').innerText = res.gasTotal.toFixed(0);
-        document.getElementById('marketDue').innerText = res.totalMarketDue.toFixed(0);
-        document.getElementById('dueCustCount').innerText = res.duesList.length;
-        document.getElementById('dueBadge').innerText = res.duesList.length;
+        const duesList = Array.isArray(res.duesList) ? res.duesList : [];
+        allRows = Array.isArray(res.rows) ? res.rows : [];
 
-        document.getElementById('duesBody').innerHTML = res.duesList.length
-          ? res.duesList.map(d => `
+        document.getElementById('lightCount').innerText = res.lightCount || 0;
+        document.getElementById('lightTotal').innerText = Number(res.lightTotal || 0).toFixed(0);
+        document.getElementById('gasCount').innerText = res.gasCount || 0;
+        document.getElementById('gasTotal').innerText = Number(res.gasTotal || 0).toFixed(0);
+        document.getElementById('marketDue').innerText = Number(res.totalMarketDue || 0).toFixed(0);
+        document.getElementById('dueCustCount').innerText = duesList.length;
+        document.getElementById('dueBadge').innerText = duesList.length;
+
+        document.getElementById('duesBody').innerHTML = duesList.length
+          ? duesList.map(d => `
             <tr>
-              <td>${d.customerNo}</td>
-              <td><strong>${d.name}</strong></td>
-              <td>${d.mobile}</td>
+              <td>${escapeHtml(d.customerNo)}</td>
+              <td><strong>${escapeHtml(d.name)}</strong></td>
+              <td>${escapeHtml(d.mobile)}</td>
               <td style="color:var(--danger); font-weight:700;">₹${d.due}</td>
-              <td><button class="btn btn-success" onclick="markPaid('${d.customerNo}', ${d.due})">Jama Karo</button></td>
+              <td><button class="btn btn-success" onclick="markPaid('${escapeHtml(d.customerNo)}', ${Number(d.due) || 0})">Jama Karo</button></td>
             </tr>`).join('')
           : '<tr><td colspan="5" style="text-align:center; color:#64748b;">Koi baki nathi!</td></tr>';
 
-        allRows = res.rows;
-        renderHistory(allRows);
+        updateCSCReminders(allRows);
+        filterHistory();
       } catch (err) {
         console.error('Error loading portal data:', err);
+      }
+    }
+
+    function updateCSCReminders(rows) {
+      let pendingCount = 0;
+      let overdueCount = 0;
+
+      rows.forEach(r => {
+        if (!isBillType(r.type)) return;
+        const isDone = String(r.cscStatus || '').trim().toLowerCase() === 'yes';
+        if (!isDone) {
+          pendingCount++;
+          if (getDaysOld(r.date) >= 2) overdueCount++;
+        }
+      });
+
+      document.getElementById('cscPendingCount').innerText = pendingCount;
+      document.getElementById('cscOverdueCount').innerText = overdueCount;
+
+      const cscBadge = document.getElementById('cscBadge');
+      if (pendingCount > 0) {
+        cscBadge.style.display = 'inline-block';
+        cscBadge.innerText = pendingCount;
+      } else {
+        cscBadge.style.display = 'none';
+      }
+
+      const banner = document.getElementById('cscReminderBanner');
+      if (overdueCount > 0) {
+        banner.style.display = 'flex';
+        document.getElementById('cscReminderText').innerText = `⚠️ Reminder: ${overdueCount} bill(s) ne 2 divas ke tena thi vadhu thai gaya chhe — CSC ma bharyu ke nai check karo!`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    async function markCSCDone(receiptId, btn) {
+      if (!receiptId) {
+        alert('BillNo / Receipt ID khali chhe. Google Sheet ma Column F check karo.');
+        return;
+      }
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+
+      try {
+        const response = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'updateCSC', receiptId: receiptId, status: 'Yes' })
+        });
+        const res = await response.json();
+
+        if (!res.success) {
+          throw new Error(res.error || 'Sheet ma update na thayu');
+        }
+
+        const row = allRows.find(r => String(r.receiptId).trim() === String(receiptId).trim());
+        if (row) row.cscStatus = 'Yes';
+
+        updateCSCReminders(allRows);
+        filterHistory();
+      } catch (err) {
+        alert('CSC status update karva ma error: ' + err.message);
+        btn.disabled = false;
+        btn.innerText = 'Mark Yes';
       }
     }
 
@@ -480,32 +625,66 @@
       const amt = prompt(`Customer ${cNo} na ₹${dueAmt} baki chhe. Ketla jama karvana?`, dueAmt);
       if (!amt || isNaN(amt) || Number(amt) <= 0) return;
 
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'clearDue', customerNo: cNo, paidAmt: amt, mode: 'Cash' })
-      });
-      loadPortalData();
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'clearDue', customerNo: cNo, paidAmt: amt, mode: 'Cash' })
+        });
+        loadPortalData();
+      } catch (err) {
+        alert('Error updating due payment.');
+      }
     }
 
     function renderHistory(rows) {
       document.getElementById('historyBody').innerHTML = rows.length
-        ? rows.map(r => `
-          <tr>
-            <td>${r.date}</td>
-            <td><span class="pill ${r.type}">${r.type}</span></td>
-            <td><strong>${r.name}</strong><br><small>${r.customerNo}</small></td>
-            <td>₹${r.billAmt}</td>
-            <td>₹${r.prevDue}</td>
-            <td style="color:var(--success); font-weight:700;">₹${r.paidAmt}</td>
-            <td style="color:${r.newDue > 0 ? 'var(--danger)' : '#64748b'}; font-weight:700;">₹${r.newDue}</td>
-          </tr>`).join('')
-        : '<tr><td colspan="7" style="text-align:center; color:#64748b;">Koi bill record nathi.</td></tr>';
+        ? rows.map(r => {
+            const isBill = isBillType(r.type);
+            const isDone = String(r.cscStatus || '').trim().toLowerCase() === 'yes';
+            const daysOld = getDaysOld(r.date);
+            let cscCell = '<span style="color:#94a3b8;">-</span>';
+
+            if (isBill) {
+              if (isDone) {
+                cscCell = `<span class="csc-yes">✅ Yes</span>`;
+              } else {
+                const btnClass = daysOld >= 2 ? 'btn-danger' : 'btn-warning';
+                const label = daysOld >= 2 ? `⚠️ Mark Yes (${daysOld}d)` : 'Mark Yes';
+                const safeId = escapeHtml(r.receiptId || '');
+                cscCell = `<button class="btn ${btnClass}" onclick="markCSCDone('${safeId}', this)">${label}</button>`;
+              }
+            }
+
+            return `
+              <tr style="${isBill && !isDone && daysOld >= 2 ? 'background:#fef2f2;' : ''}">
+                <td>${escapeHtml(r.date)}</td>
+                <td><span class="pill ${escapeHtml(r.type)}">${escapeHtml(r.type)}</span></td>
+                <td><strong>${escapeHtml(r.name)}</strong><br><small>${escapeHtml(r.customerNo)}</small></td>
+                <td>₹${r.billAmt}</td>
+                <td>₹${r.prevDue}</td>
+                <td style="color:var(--success); font-weight:700;">₹${r.paidAmt}</td>
+                <td style="color:${Number(r.newDue) > 0 ? 'var(--danger)' : '#64748b'}; font-weight:700;">₹${r.newDue}</td>
+                <td>${cscCell}</td>
+              </tr>`;
+          }).join('')
+        : '<tr><td colspan="8" style="text-align:center; color:#64748b;">Koi bill record nathi.</td></tr>';
     }
 
     function filterHistory() {
       const q = document.getElementById('searchBox').value.toLowerCase();
-      renderHistory(allRows.filter(r => r.name.toLowerCase().includes(q) || r.customerNo.toLowerCase().includes(q)));
+      const cscF = document.getElementById('cscFilter').value;
+
+      const filtered = allRows.filter(r => {
+        const matchText = String(r.name || '').toLowerCase().includes(q) || String(r.customerNo || '').toLowerCase().includes(q);
+        if (!matchText) return false;
+        if (cscF === 'ALL') return true;
+        const isDone = String(r.cscStatus || '').trim().toLowerCase() === 'yes';
+        if (cscF === 'YES') return isDone;
+        if (cscF === 'PENDING') return isBillType(r.type) && !isDone;
+        return true;
+      });
+      renderHistory(filtered);
     }
 
     function resetForm() {
